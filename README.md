@@ -16,10 +16,10 @@ Zan.Office.Core（不依赖 Zan.Gui）。
 
 ```
 # conformance 探针（headless，不引 Gui）
-D:/project/zan-lang/build/zanc.exe $(find packages/Zan.Office.Format/src packages/Zan.Office.Core/src -name "*.zan") _scratch/w4-fmt/conformance.zan --auto-stdlib -o build/fmt_conf.exe
+zanc2 $(find .zan-packages/Zan.Office.Format/src .zan-packages/Zan.Office.Core/src -name "*.zan") _scratch/w4-fmt/conformance.zan --auto-stdlib -o build/fmt_conf.exe
 
 # 零泄漏版
-D:/project/zan-lang/build/zanc.exe $(find packages/Zan.Office.Format/src packages/Zan.Office.Core/src -name "*.zan") _scratch/w4-fmt/conformance.zan --auto-stdlib --check-leaks -o build/fmt_conf_leak.exe
+zanc2 $(find .zan-packages/Zan.Office.Format/src .zan-packages/Zan.Office.Core/src -name "*.zan") _scratch/w4-fmt/conformance.zan --auto-stdlib --check-leaks -o build/fmt_conf_leak.exe
 ```
 
 ## 使用范式

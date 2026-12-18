@@ -421,8 +421,8 @@ public class FmtNumber {
             }
             string fixedDenStr = denLit.ToString();
             if (hasLitDig && fixedDenStr.Length > 0 && fixedDenStr.Length <= 9) {
-                long parsedDen = long.Parse(fixedDenStr);
-                if (parsedDen > 0) {
+                long parsedDen = 0;
+                if (long.TryParse(fixedDenStr, out parsedDen) && parsedDen > 0) {
                     fixedDen = parsedDen;
                     fixedDenEnd = di2;
                     denRun.Clear();
@@ -511,7 +511,7 @@ public class FmtNumber {
                 long q = 0;
                 bool tiny = frac.zero || (frac.digits.Length - frac.point > 18);
                 if (!tiny) {
-                    p = long.Parse(frac.digits);
+                    long.TryParse(frac.digits, out p);
                     q = FmtDate.Pow10(frac.digits.Length - frac.point);
                 }
                 long hp = 1;
@@ -647,7 +647,8 @@ public class FmtNumber {
         int scale = frac.digits.Length - frac.point;
         if (scale <= 0) { return 0; }
         if (scale <= 9) {
-            long p = long.Parse(frac.digits);
+            long p = 0;
+            long.TryParse(frac.digits, out p);
             long q = FmtDate.Pow10(scale);
             return (p * fixedDen + (q / 2)) / q;
         }
@@ -671,7 +672,8 @@ public class FmtNumber {
         r[1] = 1;
         if (frac.zero) { return r; }
         if (frac.digits.Length - frac.point > 18) { return r; }
-        long p = long.Parse(frac.digits);
+        long p = 0;
+        long.TryParse(frac.digits, out p);
         long q = FmtDate.Pow10(frac.digits.Length - frac.point);
         long hp = 1;
         long kp = 0;                                  // h_{-1}, k_{-1}（∞ = 1/0）

@@ -92,7 +92,9 @@ public class FmtDate {
         string mStr = FmtDec.MulAddString(frac.digits, n, 0);
         int m = frac.digits.Length - frac.point;      // 十进制位数
         if (m <= 0) {
-            return long.Parse(mStr) * (long)FmtDate.Pow10(0 - m);
+            long mVal = 0;
+            long.TryParse(mStr, out mVal);
+            return mVal * (long)FmtDate.Pow10(0 - m);
         }
         // 补前导零到 m+1 位，整数段 = 前 len-m 位，丢弃首字符 ≥5 进位
         string padded = mStr.Length > m ? mStr : FmtDec.PadLeftZeros(mStr, m + 1);
@@ -102,7 +104,9 @@ public class FmtDate {
         if (dropped >= 53) {
             intPart = FmtDec.IncString(intPart);
         }
-        return long.Parse(intPart);
+        long res = 0;
+        long.TryParse(intPart, out res);
+        return res;
     }
 
     // 整数字符串过 15 位有效数字（Excel 显示管线）：超 15 位时 16 位起 half-up
@@ -139,7 +143,8 @@ public class FmtDate {
         FmtDec d = FmtDec.FromDouble(serial);
         d.Round15();
         string daysStr = d.IntDigits();
-        long days = long.Parse(daysStr);
+        long days = 0;
+        long.TryParse(daysStr, out days);
         FmtDec frac = d.FracPart();
         // 亚秒位数：首个 s 记号后紧跟 DOT + 连续 DIG（钳制 <= 9 防止 Pow10 溢出除零）
         int subDigits = 0;

@@ -310,7 +310,8 @@ public class FmtDec {
         if (lead >= digits.Length) { return false; }  // 0
         string s = digits.Substring(lead);
         if (s.Length > 10) { return true; }
-        return long.Parse(s) >= limit;
+        long parsed = 0;
+        return long.TryParse(s, out parsed) && parsed >= limit;
     }
 
     // 右补零到 n 位（整数段渲染用）。
