@@ -1,0 +1,9 @@
+using System;
+using Zan.Office.Format;
+
+class Program {
+    static void Main() {
+        Console.WriteLine(FormatCode.Format(12.5, "0.00"));
+        Console.WriteLine(FormatCode.Format(0.125, "0.0%"));
+    }
+}
