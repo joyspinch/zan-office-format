@@ -5,6 +5,7 @@ description = "Headless Excel number format code engine for Zan (0.00, #,##0, yy
 author = "Zan Team"
 license = "MIT"
 catalog = "Zan.Office.Format"
+capabilities = ["File", "Native"]
 
 [dependencies]
-Zan.Office.Core = "^1.0.0"
+Zan.Office.Core = { version = "^1.0.0", source = "github:joyspinch/zan-office-core#main" }
