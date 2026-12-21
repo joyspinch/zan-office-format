@@ -218,7 +218,7 @@ public class FmtDate {
                     } else if (run == 4) {
                         sb.Append(FmtDate.MonthFull()[(month - 1 + 12) % 12]);
                     } else {
-                        sb.Append(FmtDate.MonthFull()[(month - 1 + 12) % 12].Substring(0, 1));
+                        byte[] mb = new byte[1]; mb[0] = "JFMAMJJASOND"[(month - 1 + 12) % 12]; sb.Append(mb.ToStr(0, 1));
                     }
                     prevTok = 2;
                     continue;

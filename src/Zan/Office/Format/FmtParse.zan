@@ -263,7 +263,7 @@ public class FmtParse {
         }
         if (c == 48 || c == 35 || c == 63) {                  // '0' '#' '?'
             FmtTok t4 = new FmtTok(c == 48 ? FmtTokKind.Dig0 : (c == 35 ? FmtTokKind.DigHash : FmtTokKind.DigQ));
-            t4.text = s.Substring(i, 1);
+            t4.text = c == 48 ? "0" : (c == 35 ? "#" : "?");
             toks.Add(t4);
             return i + 1;
         }

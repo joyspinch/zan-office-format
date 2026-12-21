@@ -125,9 +125,54 @@ public class FmtNumber {
         return "";
     }
 
-    // 占位 run（DIG 记号列表）× 数字串 → 每占位的渲染串。
-    // rightAlign=true：数字右→左填，超出挤最左占位（可含多位），缺位按 pad 字符。
-    // rightAlign=false：数字左→右填（分母区，数字 ≤ 占位数）。
+    private static string AsciiDigitAt(string s, int idx) {
+        int b = s[idx] & 255;
+        if (b == 48) { return "0"; }
+        if (b == 49) { return "1"; }
+        if (b == 50) { return "2"; }
+        if (b == 51) { return "3"; }
+        if (b == 52) { return "4"; }
+        if (b == 53) { return "5"; }
+        if (b == 54) { return "6"; }
+        if (b == 55) { return "7"; }
+        if (b == 56) { return "8"; }
+        if (b == 57) { return "9"; }
+        byte[] one = new byte[1];
+        one[0] = (byte)b;
+        return one.ToStr(0, 1);
+    }
+
+    private static int CountAsciiDigits(string[] pieces) {
+        int total = 0;
+        for (int rj = 0; rj < pieces.Length; rj = rj + 1) {
+            string piece = pieces[rj];
+            for (int pk = 0; pk < piece.Length; pk = pk + 1) {
+                int pch = piece[pk];
+                if (pch >= 48 && pch <= 57) { total = total + 1; }
+            }
+        }
+        return total;
+    }
+
+    private static void AppendGroupedPiece(StringBuilder sb, string piece, int totalIntDigits, ref int emittedDigits) {
+        int chunkStart = 0;
+        for (int pk = 0; pk < piece.Length; pk = pk + 1) {
+            int pch = piece[pk];
+            if (pch >= 48 && pch <= 57) {
+                int remRight = totalIntDigits - emittedDigits;
+                if (emittedDigits > 0 && remRight % 3 == 0) {
+                    if (pk > chunkStart) { sb.Append(piece.Substring(chunkStart, pk - chunkStart)); }
+                    sb.Append(",");
+                    chunkStart = pk;
+                }
+                emittedDigits = emittedDigits + 1;
+            }
+        }
+        if (chunkStart < piece.Length) {
+            sb.Append(chunkStart == 0 ? piece : piece.Substring(chunkStart, piece.Length - chunkStart));
+        }
+    }
+
     public static string[] FillRun(List<FmtTok> run, string value, bool rightAlign) {
         int p = run.Count;
         string[] r = new string[p];
@@ -135,21 +180,17 @@ public class FmtNumber {
         if (rightAlign) {
             if (vLen >= p) {
                 for (int i = 0; i < p; i = i + 1) {
-                    r[i] = i == 0 ? value.Substring(0, vLen - p + 1) : value.Substring(vLen - p + i, 1);
+                    r[i] = i == 0 ? value.Substring(0, vLen - p + 1) : FmtNumber.AsciiDigitAt(value, vLen - p + i);
                 }
             } else {
                 for (int i = 0; i < p; i = i + 1) {
                     int fromRight = p - 1 - i;
-                    if (fromRight < vLen) {
-                        r[i] = value.Substring(vLen - 1 - fromRight, 1);
-                    } else {
-                        r[i] = FmtNumber.PadCharOf(run[i]);
-                    }
+                    r[i] = fromRight < vLen ? FmtNumber.AsciiDigitAt(value, vLen - 1 - fromRight) : FmtNumber.PadCharOf(run[i]);
                 }
             }
         } else {
             for (int i = 0; i < p; i = i + 1) {
-                r[i] = i < vLen ? value.Substring(i, 1) : FmtNumber.PadCharOf(run[i]);
+                r[i] = i < vLen ? FmtNumber.AsciiDigitAt(value, i) : FmtNumber.PadCharOf(run[i]);
             }
         }
         return r;
@@ -178,16 +219,7 @@ public class FmtNumber {
             if (FmtNumber.IsDig(mant[i].kind)) { intRun.Add(mant[i]); }
         }
         string[] intR = FmtNumber.FillRun(intRun, intFill, true);
-        int totalIntDigits = 0;
-        if (grouping) {
-            for (int rj = 0; rj < intR.Length; rj = rj + 1) {
-                string piece = intR[rj];
-                for (int pk = 0; pk < piece.Length; pk = pk + 1) {
-                    int pch = piece[pk];
-                    if (pch >= 48 && pch <= 57) { totalIntDigits = totalIntDigits + 1; }
-                }
-            }
-        }
+        int totalIntDigits = grouping ? FmtNumber.CountAsciiDigits(intR) : 0;
         // 小数段（尾零裁剪：'#'→空 '?'→空格 '0'→保留）
         List<FmtTok> fracRun = new List<FmtTok>();
         if (dotIdx >= 0) {
@@ -232,17 +264,7 @@ public class FmtNumber {
                 } else {
                     string piece = ii < intR.Length ? intR[ii] : "";
                     if (grouping) {
-                        for (int pk = 0; pk < piece.Length; pk = pk + 1) {
-                            int pch = piece[pk];
-                            if (pch >= 48 && pch <= 57) {
-                                int remRight = totalIntDigits - emittedDigits;
-                                if (emittedDigits > 0 && remRight % 3 == 0) { sb.Append(","); }
-                                sb.Append(piece.Substring(pk, 1));
-                                emittedDigits = emittedDigits + 1;
-                            } else {
-                                sb.Append(piece.Substring(pk, 1));
-                            }
-                        }
+                        FmtNumber.AppendGroupedPiece(sb, piece, totalIntDigits, ref emittedDigits);
                     } else {
                         sb.Append(piece);
                     }
@@ -270,22 +292,25 @@ public class FmtNumber {
         return sb.ToString();
     }
 
-    // 从右每 3 位插逗号（最左占位的 excess 位分组）。
+    // 从右每 3 位插逗号（单缓冲一次回填）。
     public static string GroupFromRight(string digits) {
-        if (digits.Length <= 3) { return digits; }
-        StringBuilder sb = new StringBuilder();
+        int n = digits.Length;
+        if (n <= 3) { return digits; }
+        int outLen = n + (n - 1) / 3;
+        byte[] buf = new byte[outLen];
+        int w = outLen - 1;
         int count = 0;
-        for (int i = digits.Length - 1; i >= 0; i = i - 1) {
-            sb.Append(digits.Substring(i, 1));
+        for (int i = n - 1; i >= 0; i = i - 1) {
+            buf[w] = digits[i];
+            w = w - 1;
             count = count + 1;
-            if (count % 3 == 0 && i > 0) { sb.Append(","); }
+            if (count == 3 && i > 0) {
+                buf[w] = 44;
+                w = w - 1;
+                count = 0;
+            }
         }
-        string s = sb.ToString();
-        byte[] arr = new byte[s.Length];
-        for (int i = 0; i < s.Length; i = i + 1) { arr[i] = (byte)s[i]; }
-        byte[] rp = new byte[s.Length];
-        for (int i = 0; i < s.Length; i = i + 1) { rp[i] = arr[s.Length - 1 - i]; }
-        return rp.ToStr(0, s.Length);
+        return buf.ToStr(0, outLen);
     }
 
     // ---- 科学计数 ----
@@ -553,16 +578,7 @@ public class FmtNumber {
                 break;
             }
         }
-        int totalIntDigits = 0;
-        if (intGrouping) {
-            for (int rj = 0; rj < intR.Length; rj = rj + 1) {
-                string piece = intR[rj];
-                for (int pk = 0; pk < piece.Length; pk = pk + 1) {
-                    int pch = piece[pk];
-                    if (pch >= 48 && pch <= 57) { totalIntDigits = totalIntDigits + 1; }
-                }
-            }
-        }
+        int totalIntDigits = intGrouping ? FmtNumber.CountAsciiDigits(intR) : 0;
         string[] numR = zeroFrac ? new string[numRun.Count] : FmtNumber.FillRun(numRun, numStr, true);
         string[] denR = zeroFrac ? new string[denRun.Count] : FmtNumber.FillRun(denRun, den.ToString(), false);
         StringBuilder sb = new StringBuilder();
@@ -578,17 +594,7 @@ public class FmtNumber {
                 if (isDig) {
                     string piece = ii < intR.Length ? intR[ii] : "";
                     if (intGrouping) {
-                        for (int pk = 0; pk < piece.Length; pk = pk + 1) {
-                            int pch = piece[pk];
-                            if (pch >= 48 && pch <= 57) {
-                                int remRight = totalIntDigits - emittedDigits;
-                                if (emittedDigits > 0 && remRight % 3 == 0) { sb.Append(","); }
-                                sb.Append(piece.Substring(pk, 1));
-                                emittedDigits = emittedDigits + 1;
-                            } else {
-                                sb.Append(piece.Substring(pk, 1));
-                            }
-                        }
+                        FmtNumber.AppendGroupedPiece(sb, piece, totalIntDigits, ref emittedDigits);
                     } else {
                         sb.Append(piece);
                     }
