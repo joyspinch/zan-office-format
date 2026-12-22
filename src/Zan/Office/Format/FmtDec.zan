@@ -15,7 +15,7 @@ namespace Zan.Office.Format;
 // 提取纪律：整数段 long 直取（|v| < 9.2e18 精确），小数段逐位提取到 18 位后
 // 由 Round15 消掉深位漂移；≥9.2e18 走 ToString 科学形态解析（该量级 double
 // 必为整数、尾数 ≤17 位）。
-public class FmtDec {
+internal class FmtDec {
     public string digits;
     public int point;
     public bool zero;

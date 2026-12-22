@@ -21,7 +21,7 @@ namespace Zan.Office.Format;
 // 大数时长（[s] n:1E+20 → 8640000000000000000000000）走字符串精确运算并过
 //   15 位有效数字渲染（Excel 显示管线口径，实测 1234567890123 天 →
 //   ...627000 而非精确 ...627200）。
-public class FmtDate {
+internal class FmtDate {
     public static readonly long DayLimit = 2147483648L;      // 2^31：日期上下文显示上限（定标）
 
     public static string[] MonthNames() {

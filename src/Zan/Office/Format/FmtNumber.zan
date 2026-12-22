@@ -13,7 +13,7 @@ namespace Zan.Office.Format;
 // 小数位数字左→右填；'#'/'?' 槽位上的尾零裁掉（'#' → 空，'?' → 空格，'0' → 保留），
 // 小数点恒发射。分数：分子右对齐、分母左对齐；proper 形态分子为 0 时整个分数区
 // 渲染为填充字符（"/" 也变空格，实测 "0    "）。
-public class FmtNumber {
+internal class FmtNumber {
     // 主入口：val 必须是 |v|（正形态）；autoMinus 由选段层给；rawAbs 原始 |v|
     //（分数 denormal 特例判定用）。
     public static string Render(FmtSection sec, FmtDec val, bool autoMinus, double rawAbs) {

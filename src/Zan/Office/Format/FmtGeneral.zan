@@ -11,7 +11,7 @@ namespace Zan.Office.Format;
 //   非正规数（|v| < 最小正规 double）→ "0"（实测 5e-324 → 0）。
 // 与 GridMetrics.GeneralNumber（NumText 最短编码）口径不同——M1 UI 接线时
 // 由 GridMetrics 切换到本口径（波次 4a 交付，替换点已留）。
-public class FmtGeneral {
+internal class FmtGeneral {
     public static string Render(double v) {
         if (v != v) { return "#NUM!"; }
         if (v >= 1.7976931348623157e+308 || v <= -1.7976931348623157e+308) { return "#NUM!"; }
