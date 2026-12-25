@@ -1,0 +1,10 @@
+using System;
+namespace Zan.Office.Format;
+
+public class FmtCodeModel {
+    public List<FmtSection> sections;
+
+    public FmtCodeModel() {
+        this.sections = new List<FmtSection>();
+    }
+}

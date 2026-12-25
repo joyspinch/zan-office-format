@@ -2,28 +2,6 @@ using System;
 
 namespace Zan.Office.Format;
 
-// 格式代码 → 节 → 记号流。
-//
-// 节：顶层 ';' 切分（引号内分号是字面量）。
-//   1 节 = 全部数值（负数自动补负号）；2 节 = 正/零；负；
-//   3 节 = 正；负；零；4 节 = 正；负；零；文本。
-//   条件节（[>100] 等在段首）覆盖正/负/零指派：按段序取第一个条件命中的段，
-//   全不命中落第一个无条件段，再无 → "####"（Excel 同口径，实测）。
-// 记号：字面量（引号/反斜杠转义）、占位（0 # ?）、点、逗号（分组/缩放）、
-//   %、/（分数）、@（文本）、E+/-（科学）、_x（宽度保留，.Text 不出字）、
-//   *x（填充，列宽相关 → v1 边界）、[...]（颜色/条件/elapsed）、AM/PM、日期字母。
-// 颜色节（[Red]/[红色] 等英文与中文色名）解析后忽略（.Text 无颜色信息）。
-public class FmtTok {
-    public int kind;
-    public string text;   // LIT 文本 / DIG 占位字符 / BRACKET 段内容 / AMPM 原文 / DTOK 字母
-    public int num;       // EXP 符号(+1/-1)；DTOK 连跑长度；DIG: '0'=1 '#'=2 '?'=3
-
-    public FmtTok(int kind) {
-        this.kind = kind;
-        this.text = "";
-        this.num = 0;
-    }
-}
 
 // 记号种类。
 internal class FmtTokKind {
@@ -45,45 +23,6 @@ internal class FmtTokKind {
     public static readonly int General = 15;   // General 数值占位（可与字面量组合，如 General" kg"）
 }
 
-public class FmtSection {
-    public List<FmtTok> toks;
-    public bool hasCond;
-    public int condOp;        // 0 > 1 < 2 >= 3 <= 4 <> 5 =
-    public double condValue;
-    public bool isDate;
-    public bool hasAt;
-    public bool generalLit;   // 段文本就是 "General"
-    public bool hasGeneral;   // 段内含 General 占位记号
-
-    public FmtSection() {
-        this.toks = new List<FmtTok>();
-        this.hasCond = false;
-        this.condOp = 0;
-        this.condValue = 0.0;
-        this.isDate = false;
-        this.hasAt = false;
-        this.generalLit = false;
-        this.hasGeneral = false;
-    }
-
-    // 条件判定（数值节选段用）。
-    public bool CondMatch(double v) {
-        if (this.condOp == 0) { return v > this.condValue; }
-        if (this.condOp == 1) { return v < this.condValue; }
-        if (this.condOp == 2) { return v >= this.condValue; }
-        if (this.condOp == 3) { return v <= this.condValue; }
-        if (this.condOp == 4) { return v != this.condValue; }
-        return v == this.condValue;
-    }
-}
-
-public class FmtCodeModel {
-    public List<FmtSection> sections;
-
-    public FmtCodeModel() {
-        this.sections = new List<FmtSection>();
-    }
-}
 
 public class FmtParse {
     // 格式串长度上限（Excel 标准上限 255；此处给 4096 宽限防恶意超长格式串引发 O(N^2)/OOM）。

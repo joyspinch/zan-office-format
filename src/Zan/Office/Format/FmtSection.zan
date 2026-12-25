@@ -1,0 +1,34 @@
+using System;
+namespace Zan.Office.Format;
+
+public class FmtSection {
+    public List<FmtTok> toks;
+    public bool hasCond;
+    public int condOp;        // 0 > 1 < 2 >= 3 <= 4 <> 5 =
+    public double condValue;
+    public bool isDate;
+    public bool hasAt;
+    public bool generalLit;   // 段文本就是 "General"
+    public bool hasGeneral;   // 段内含 General 占位记号
+
+    public FmtSection() {
+        this.toks = new List<FmtTok>();
+        this.hasCond = false;
+        this.condOp = 0;
+        this.condValue = 0.0;
+        this.isDate = false;
+        this.hasAt = false;
+        this.generalLit = false;
+        this.hasGeneral = false;
+    }
+
+    // 条件判定（数值节选段用）。
+    public bool CondMatch(double v) {
+        if (this.condOp == 0) { return v > this.condValue; }
+        if (this.condOp == 1) { return v < this.condValue; }
+        if (this.condOp == 2) { return v >= this.condValue; }
+        if (this.condOp == 3) { return v <= this.condValue; }
+        if (this.condOp == 4) { return v != this.condValue; }
+        return v == this.condValue;
+    }
+}
